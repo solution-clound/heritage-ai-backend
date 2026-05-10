@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.heritage.mapper.HeritageItemMapper">
+
+    <!-- 分页查询非遗作品列表 -->
+    <select id="selectPageWithConditions" resultType="com.example.heritage.entity.HeritageItem">
+        SELECT * FROM heritage_item
+        <where>
+            <!-- 外层判断 query（@Param命名）是否为 null -->
+            <if test="query != null">
+                <!-- 匹配 DTO 的属性名，比如 DTO 中有 title 属性 -->
+                <if test="query.title != null and query.title != ''">
+                    AND title LIKE CONCAT('%', #{query.title}, '%')
+                </if>
+                <if test="query.category != null and query.category != ''">
+                    AND category = #{query.category}
+                </if>
+                <if test="query.region != null and query.region != ''">
+                    AND region = #{query.region}
+                </if>
+                <if test="query.status != null">
+                    AND status = #{query.status}
+                </if>
+                <!-- DTO 中的 creatorId 属性，注意类型匹配 -->
+                <if test="query.creatorId != null and query.creatorId != ''">
+                    AND creator_id = CAST(#{query.creatorId} AS UNSIGNED)
+                </if>
+                <if test="query.startDate != null and query.startDate != ''">
+                    AND DATE(create_time) >= #{query.startDate}
+                </if>
+                <if test="query.endDate != null and query.endDate != ''">
+                    AND DATE(create_time) &lt; #{query.endDate}
+                </if>
+            </if>
+        </where>
+        <!-- 排序逻辑：匹配 DTO 中的 orderBy/orderDirection 属性 -->
+        <choose>
+            <when test="query != null and query.orderBy != null and query.orderBy != ''">
+                ORDER BY
+                <choose>
+                    <when test="query.orderBy == 'create_time'">create_time</when>
+                    <when test="query.orderBy == 'title'">title</when>
+                    <when test="query.orderBy == 'status'">status</when>
+                    <when test="query.orderBy == 'category'">category</when>
+                    <when test="query.orderBy == 'region'">region</when>
+                    <otherwise>create_time</otherwise>
+                </choose>
+                <if test="query.orderDirection != null and (query.orderDirection == 'ASC' or query.orderDirection == 'DESC')">
+                    ${query.orderDirection}
+                </if>
+                <if test="query.orderDirection == null or query.orderDirection == ''">
+                    DESC
+                </if>
+            </when>
+            <otherwise>
+                ORDER BY create_time DESC
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 关键字搜索非遗作品 -->
+    <select id="searchByWord" resultType="com.example.heritage.entity.HeritageItem">
+        SELECT * FROM heritage_item
+        WHERE status = 2
+          AND (
+            title LIKE CONCAT('%', #{keyword}, '%')
+            OR category LIKE CONCAT('%', #{keyword}, '%')
+            OR region LIKE CONCAT('%', #{keyword}, '%')
+            OR address LIKE CONCAT('%', #{keyword}, '%')
+            OR description LIKE CONCAT('%', #{keyword}, '%')
+          )
+        ORDER BY publish_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 按类别统计分布 -->
+    <select id="selectCategoryDistribution" resultType="java.util.HashMap">
+        SELECT category, COUNT(*) as count
+        FROM heritage_item
+        WHERE status = 2
+        GROUP BY category
+    </select>
+
+</mapper>

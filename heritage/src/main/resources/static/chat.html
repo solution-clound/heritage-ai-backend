@@ -1,0 +1,397 @@
+<body>
+<div class="chat-container">
+    <div class="chat-header">
+        <div class="location-display" id="locationDisplay" style="display: none;">
+            <span>📍</span>
+            <span class="city" id="locationCity"></span>
+            <span class="time" id="locationTime"></span>
+        </div>
+        <div class="header-icon">💬</div>
+        <div class="header-content">
+            <h1>非遗智能助手</h1>
+            <p>探索非遗知识 · 传承文化瑰宝</p>
+        </div>
+        <button class="new-chat-btn" onclick="createNewChat()">➕ 新建对话</button>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+        <div class="message ai-message welcome-message">
+            <div class="message-avatar">🤖</div>
+            <div class="message-content">
+                <div class="message-text">
+                    <div class="welcome-title">您好，我是您的个性化非遗文旅助手</div>
+                    <p>我可以帮您：</p>
+                    <ul class="welcome-list">
+                        <li>🏛️ 探索非遗知识（苏绣、蜀绣、皮影戏、风筝等）</li>
+                        <li>👨‍🎨 了解传承人和代表作品</li>
+                        <li>📍 基于位置推荐附近非遗场所</li>
+                        <li>🗺️ 规划非遗主题旅游路线</li>
+                        <li>🌤️ 查询目的地天气情况</li>
+                        <li>📚 推荐适合您的学习课程</li>
+                    </ul>
+                    <p class="welcome-footer">请问有什么可以帮到您的？</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-input-container">
+        <textarea
+                class="chat-input"
+                id="chatInput"
+                placeholder="请输入您的问题，或告诉我您的位置..."
+                rows="2"
+                onkeypress="handleKeyPress(event)"
+        ></textarea>
+        <button class="voice-btn" id="voiceBtn" onclick="toggleVoiceInput()" title="语音输入">🎤</button>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">发送</button>
+        <button class="clear-btn" onclick="clearChat()">清空</button>
+    </div>
+</div>
+
+<script>
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    let currentMemoryId = null;
+
+    // 显示位置信息
+    function displayLocation(city, time) {
+        const locationDisplay = document.getElementById('locationDisplay');
+        const locationCity = document.getElementById('locationCity');
+        const locationTime = document.getElementById('locationTime');
+        if (city) {
+            locationCity.textContent = city;
+            locationTime.textContent = time ? '更新于 ' + time : '';
+            locationDisplay.style.display = 'flex';
+        }
+    }
+
+    // 加载已有位置偏好
+    function loadLocation() {
+        if (!currentMemoryId) return;
+        fetch("/user/location/" + currentMemoryId).then(res => res.json())
+            .then(data => {
+                if (data.city) {
+                    displayLocation(data.city, data.time);
+                }
+            });
+    }
+
+    // 获取用户地理位置并保存偏好
+    function getUserLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(pos => {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                fetch("/location/parse?lat=" + lat + "&lng=" + lng).then(res => res.text())
+                    .then(city => {
+                        if (city && city !== '定位失败') {
+                            if (currentMemoryId) {
+                                fetch("/user/preference?city=" + encodeURIComponent(city) + "&memoryId=" + currentMemoryId)
+                                    .then(() => {
+                                        const now = new Date();
+                                        const timeStr = now.getFullYear() + '-' +
+                                            String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                                            String(now.getDate()).padStart(2, '0') + ' ' +
+                                            String(now.getHours()).padStart(2, '0') + ':' +
+                                            String(now.getMinutes()).padStart(2, '0');
+                                        displayLocation(city, '更新于 ' + timeStr);
+                                    });
+                            }
+                        }
+                    })
+            }, error => {
+                console.log("获取定位失败:", error.message);
+            }, {
+                enableHighAccuracy: true,
+                timeout: 5000,
+                maximumAge: 60000
+            });
+        }
+    }
+
+    // 页面加载时加载位置
+    window.addEventListener('load', () => {
+        currentMemoryId = Date.now().toString();
+        loadLocation();
+        getUserLocation();
+    });
+
+    function handleKeyPress(event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            sendMessage();
+        }
+    }
+
+    function appendMessage(content, isUser = false) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${isUser ? 'user' : 'ai-message'}`;
+
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar';
+        avatar.textContent = isUser ? '👤' : '🤖';
+
+        const messageContent = document.createElement('div');
+        messageContent.className = 'message-content';
+
+        const messageText = document.createElement('div');
+        messageText.className = 'message-text';
+        messageText.textContent = content;
+
+        if (isUser) {
+            messageDiv.appendChild(messageContent);
+            messageDiv.appendChild(avatar);
+        } else {
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(messageContent);
+        }
+        messageContent.appendChild(messageText);
+
+        chatMessages.appendChild(messageDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        return messageText;
+    }
+
+    function showTypingIndicator() {
+        const indicatorDiv = document.createElement('div');
+        indicatorDiv.className = 'message ai-message';
+        indicatorDiv.id = 'typingIndicator';
+
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar';
+        avatar.textContent = '🤖';
+
+        const content = document.createElement('div');
+        content.className = 'message-content';
+
+        const typingDiv = document.createElement('div');
+        typingDiv.className = 'typing-indicator';
+        typingDiv.innerHTML = '<span></span><span></span><span></span>';
+
+        indicatorDiv.appendChild(avatar);
+        indicatorDiv.appendChild(content);
+        content.appendChild(typingDiv);
+        chatMessages.appendChild(indicatorDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+        const indicator = document.getElementById('typingIndicator');
+        if (indicator) {
+            indicator.remove();
+        }
+    }
+
+    function createNewChat() {
+        currentMemoryId = Date.now().toString();
+        console.log('新建对话，MemoryID:', currentMemoryId);
+
+        // 隐藏位置显示（新建对话后重新获取）
+        document.getElementById('locationDisplay').style.display = 'none';
+
+        chatMessages.innerHTML = `
+            <div class="message ai-message welcome-message">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div class="message-text">
+                        <div class="welcome-title">✨ 新对话已创建</div>
+                        <p>让我们开始新的交流吧！有什么关于非遗的问题可以问我哦～</p>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        chatInput.value = '';
+        chatInput.focus();
+
+        // 获取新位置
+        getUserLocation();
+    }
+
+    async function sendMessage() {
+        const message = chatInput.value.trim();
+        if (!message) return;
+
+        if (!currentMemoryId) {
+            currentMemoryId = Date.now().toString();
+        }
+
+        // 获取当前位置
+        const locationCity = document.getElementById('locationCity').textContent;
+        let fullMessage = message;
+        if (locationCity) {
+            fullMessage = `用户位置：${locationCity}。${message}`;
+        }
+
+        appendMessage(message, true);
+        chatInput.value = '';
+        sendBtn.disabled = true;
+        showTypingIndicator();
+
+        try {
+            const url = `/chat?memoryId=${encodeURIComponent(currentMemoryId)}&message=${encodeURIComponent(fullMessage)}`;
+            const response = await fetch(url, { method: 'GET' });
+
+            if (!response.ok) throw new Error("请求失败");
+            removeTypingIndicator();
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let aiMsg = appendMessage('', false);
+            let fullText = '';
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                const chunk = decoder.decode(value, { stream: true });
+                const lines = chunk.split('\n');
+
+                for (let line of lines) {
+                    line = line.trim();
+                    if (line.startsWith('data:')) {
+                        const txt = line.substring(5).trim();
+                        if (txt && txt !== '[DONE]') {
+                            fullText += txt;
+                            aiMsg.textContent = fullText;
+                            chatMessages.scrollTop = chatMessages.scrollHeight;
+                        }
+                    }
+                }
+            }
+        } catch (e) {
+            removeTypingIndicator();
+            appendMessage('❌ 服务异常，请稍后重试', false);
+        } finally {
+            sendBtn.disabled = false;
+            chatInput.focus();
+        }
+    }
+
+    function clearChat() {
+        chatMessages.innerHTML = `
+            <div class="message ai-message welcome-message">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div class="message-text">
+                        <div class="welcome-title">对话已清空</div>
+                        <p>有什么我可以帮助您的吗？</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // ========== 语音输入 ==========
+    let recognition = null;
+    let isRecording = false;
+
+    function toggleVoiceInput() {
+        if (isRecording) {
+            stopVoiceInput();
+        } else {
+            startVoiceInput();
+        }
+    }
+
+    function startVoiceInput() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            appendMessage('❌ 您的浏览器不支持语音识别，请使用 Chrome/Edge/Safari', false);
+            return;
+        }
+
+        recognition = new SpeechRecognition();
+        recognition.lang = 'zh-CN';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onstart = () => {
+            isRecording = true;
+            document.getElementById('voiceBtn').classList.add('recording');
+            appendMessage('🎤 正在聆听，请说话...', false);
+        };
+
+        recognition.onresult = (event) => {
+            let finalTranscript = '';
+            let interimTranscript = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const transcript = event.results[i][0].transcript;
+                if (event.results[i].isFinal) {
+                    finalTranscript += transcript;
+                } else {
+                    interimTranscript += transcript;
+                }
+            }
+            if (finalTranscript) {
+                chatInput.value = chatInput.value.replace(/🎤 正在聆听，请说话...$/, '') + finalTranscript;
+            }
+        };
+
+        recognition.onerror = (event) => {
+            console.log('语音识别错误:', event.error);
+            if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                appendMessage(`❌ 语音识别出错: ${event.error}`, false);
+            }
+            stopVoiceInput();
+        };
+
+
+        recognition.onend = () => {
+            stopVoiceInput();
+        };
+
+        try {
+            recognition.start();
+        } catch (e) {
+            console.log('启动语音识别失败:', e);
+            stopVoiceInput();
+        }
+    }
+
+    function stopVoiceInput() {
+        if (recognition) {
+            try { recognition.stop(); } catch (e) {}
+            recognition = null;
+        }
+        isRecording = false;
+        const voiceBtn = document.getElementById('voiceBtn');
+        if (voiceBtn) voiceBtn.classList.remove('recording');
+        // 移除聆听提示
+        const msgs = chatMessages.querySelectorAll('.message-text');
+        if (msgs.length && msgs[msgs.length - 1].textContent.includes('正在聆听')) {
+            msgs[msgs.length - 1].parentElement.remove();
+        }
+    }
+</script>
+
+<style>
+.voice-btn {
+    background: none;
+    border: 1.5px solid #d9d9d9;
+    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+.voice-btn:hover {
+    border-color: #1890ff;
+    color: #1890ff;
+}
+.voice-btn.recording {
+    border-color: #ff4d4f;
+    color: #ff4d4f;
+    animation: pulse 1s infinite;
+}
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+</style>
+</body>

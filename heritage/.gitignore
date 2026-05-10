@@ -1,0 +1,13 @@
+﻿target/
+.idea/
+.vscode/
+.claude/
+.mvn/
+*.iml
+files/
+*.log
+*.env
+*.local
+application-local.yml
+*.md
+!README.md

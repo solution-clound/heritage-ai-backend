@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.heritage.mapper.VoucherMapper">
+
+    <select id="selectVouchersByShopId" resultType="com.example.heritage.entity.Voucher">
+        SELECT v.*,
+               sv.stock,
+               sv.begin_time AS beginTime,
+               sv.end_time AS endTime
+        FROM tb_voucher v
+        LEFT JOIN tb_seckill_voucher sv ON v.id = sv.voucher_id
+        WHERE v.shop_id = #{shopId}
+        AND v.status = 1
+        ORDER BY v.type DESC, v.create_time DESC
+    </select>
+
+    <select id="selectSeckillVouchers" resultType="com.example.heritage.entity.Voucher">
+        SELECT v.*,
+               sv.stock,
+               sv.begin_time AS beginTime,
+               sv.end_time AS endTime
+        FROM tb_voucher v
+        INNER JOIN tb_seckill_voucher sv ON v.id = sv.voucher_id
+        WHERE v.type = 2
+          AND v.status = 1
+          AND sv.stock > 0
+          AND sv.end_time > NOW()
+        ORDER BY sv.begin_time ASC
+    </select>
+
+</mapper>

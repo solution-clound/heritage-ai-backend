@@ -1,0 +1,130 @@
+spring:
+  application:
+    name: springboot
+
+  # 数据库配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/heritage_db?useUnicode=true&characterEncoding=utf-8&allowMultiQueries=true&useSSL=false&serverTimezone=GMT%2b8&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+
+  # 安全配置
+  security:
+    user:
+      name: admin
+      password: admin
+  main:
+    allow-bean-definition-overriding: true
+  # 邮件配置
+  mail:
+    host: smtp.qq.com
+    username: 2756509475@qq.com
+    password: mwrixhamygqsdfed
+    default-encoding: utf-8
+    port: 587
+    properties:
+      mail:
+        debug: true
+        smtp:
+          auth: true
+          ssl:
+            enable: true
+            protocols: TLSv1.2
+          socketFactory:
+            class: javax.net.ssl.SSLSocketFactory
+            port: 465
+
+  # Web配置
+  mvc:
+    static-path-pattern: /**
+  web:
+    resources:
+      static-locations: classpath:/static/, file:./files/
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 500MB
+      max-request-size: 500MB
+
+  # JSON配置
+  jackson:
+    default-property-inclusion: non_empty
+
+  # Redis配置
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      
+langchain4j:
+  open-ai:
+    chat-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: ${DASHSCOPE_API_KEY}
+      model-name: qwen3.6-flash
+      log-requests: true
+      log-responses: true
+    streaming-chat-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: ${DASHSCOPE_API_KEY}
+      model-name: qwen3.6-flash
+      log-requests: true
+      log-responses: true
+    embedding-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: ${DASHSCOPE_API_KEY}
+      model-name: text-embedding-v3
+      log-requests: true
+      log-responses: true
+  community:
+    redis:
+      host: localhost
+      port: 6380
+      dimension: 1024
+      index-name: "heritage:vector:index"
+      prefix: "heritage:vector:"
+
+logging:
+  level:
+    dev.langchain4j: debug
+
+# 服务器配置
+server:
+  port: 8889
+  servlet:
+    context-path: /
+
+# MyBatis-Plus配置
+mybatis-plus:
+  mapper-locations: classpath:/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# 高德地图配置
+gaode:
+  key: 4a92370336ed84ff2d28089221d47390
+
+# 支付宝支付配置
+alipay:
+  app-id: 9021000162682112
+  private-key: MIIEwAIBADANBgkqhkiG9w0BAQEFAASCBKowggSmAgEAAoIBAQCq7u/2h3TH/hPw6xkJakKwixD98KtQvDOwHUZQh1Ta8lVBTKC/eclH/V0R/wXhaHOR0NGRwEa9wweAvOU0FSpqH9vvKTU/qLfU49dSmrjUvs2LAx04BjexE5/59gd912LTfjpVzg/0LQh/TK4pPWs4jsUniDXBf9zxA8+tiZj9pGYpQ5Uy7piRLJo8yl5+TolnvV/imvOIMQ+jMAeiSbBz+Rm0g76A8PXLYrbF+498WjlMzvE6X3lNpZvun8eDQy0dEZ+nUCUUtEWsUXm1S57LflDbtrl1h0h2rSKMRrXJansgw1WIMzYrlF/+Bk9oO6BPBGgvtUVmO+z10vGosmaDAgMBAAECggEBAJvO9JjJXB+4b8DY65dzbpqyCKkQqXgMNSlBZgidczGoVyIQkS43+stOHXn79gZDSaUOrRioJVNv5PTqOhrBeEoIBFf6Pflq9zZtAKbhNb1mtsER855PvJACjX4xTx7cJ88UbmQsUsqGCgrPgKlCvOtu6DNiq21X+bMPgEx08imwIi3QzXGCmiqcJm+6ttqjG/w7tK2cPUAx2qfOEO3NQ7cyWT1C2xDMnknr9Yzn34hrNzhWNJIJhgcpIRRH+XNPV1HkK2veeR9IWauNn7Gqa+7L7QWYlWNKYrjQe/xBZFLMiD+Xq0Tikl3BWrMZP8R5DNaIBVIInPpJSrC4WRnT2+ECgYEA78HFwrjkkzttgJb0gF5DNqtUhVO5RhU+xuaA2BaBYcM5k4EudBojq+jX6pdqQYtMtbB3/5fg4B4eKBU4+gnkI8eAMXrlZsFYRIy5M65A1Y+ktNXVzByTmysYSkXfvWi2DTJT69RDEnrRlN9eUaQcE4aHBt8YN10jI08Y7eqkQTkCgYEAtoOFsXyM2KZ/sqLoaYxpvpxA4DWNnKGeN+5mc3yr3yYJ6HCzC3Wa3uk1i+f0oQ0PDvKL+dGbiqNd1PeOvCWoQPY2RlPv65SNBDfGpQL/CYsltcNUD//k4j2AySuPr/rP3CRqCQxNoekfmH2GsuBB7iGy+UYzR1yKY5CeQTPbMZsCgYEAvv2+u0qsk3kA1zHpniT5KCC92OQEMIcWFj5jH0B2Wtm5EP8UcVqtVfHLps5tz77XIdltDkf/1KlJXqbhV5Xvjm0Let8qxXt6BEmR81B5x2aBT6kUgl+1WiOvWuNkw68Zb1PLNI9Hyv3Z3N0/dovj7c353Ih18wyXxDXrZwPHS0kCgYEAtPchl4MsUCB+m0wF76mmq7VYajcPS4/ARirecIHcFK0tw8gC70jTn1RSoH8EQq+lD6gUfEaF1+f1wJUZdJpOAuNdm0vcppQrYlQ/ZRvcbsUGRfv/nMGYW26qBE1p8g5ZDSkZ7hDB5Nk2V8eWyEOte4T0ZU9ixs4N9XzOPU5CdyMCgYEAx8+5VsqHfOufx0Y4j+THT2QCRn9nR237SsrMG0IqGuLDQ0jLZqemQh2b4Pq27YVWfhJjNPZ1c3WM13MhmwaFpHMBa7HHvpvn6pnhH/1NGo/AEhym59eoP/ao14fKN5Mid7rGZBGCr8hDOGDXmh8tG2dW8fsobbXo2HsdkmTP5r4=
+  alipay-public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAun2hXv5J9FDz4kBn32JUhN1PwlYxbvMG2xo5E4+M3NsDde6r70V0aTikhuCaX5qt29BYqklH/wmbur69apr41jj+u2xZVCQAPgWfY5+G0OSJUvn5sGREKcNWV8F9U6rL7zmzEPBH2Z2WxzPNTFTV1aqqlfTb2lLY+EBcJIf3O7o5Nmk3uY7sz7LV+jl3zS6/0s95DnnZaXxhmD7SfZuAB22j8IVMiI/os9DEeoIXvp4bEPMzmLqbeDpSYiCaWeZKGGtIMtl/dxAWs83NEwUMMAes2Pa0vbFOijQnKxP1cM3xP5Zpda0WKe/R0WIGygGvxhhPzfcqNjTNErfCIkXBYwIDAQAB
+  gateway: https://openapi-sandbox.dl.alipaydev.com/gateway.do
+  notify-url: http://localhost:8889/api/shop/order/notify
+  sandbox: true
+
+# JWT配置
+jwt:
+  secret: MySecretKeyForJWT2025!@#$%^&*()_+SecureKeyHere
+  expiration: 86400000
+  refresh-expiration: 604800000
+
+# 文件上传配置
+file:
+  upload:
+    path: ./files
+    maxSize: 524288000
